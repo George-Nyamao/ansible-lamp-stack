@@ -1,0 +1,46 @@
+#!/bin/bash
+# MySQL Backup Script - Managed by Ansible
+
+BACKUP_DIR="{{ backup_dir }}/mysql"
+DATE=$(date +%Y%m%d_%H%M%S)
+RETENTION_DAYS={{ backup_retention_days }}
+LOG_FILE="/var/log/mysql_backup.log"
+
+# Create backup directory
+mkdir -p ${BACKUP_DIR}
+
+# Function to log messages
+log_message() {
+    echo "$(date '+%Y-%m-%d %H:%M:%S') - $1" >> ${LOG_FILE}
+}
+
+log_message "Starting MySQL backup"
+
+# Backup all databases
+{% for db in databases %}
+log_message "Backing up database: {{ db.name }}"
+mysqldump -u root -p'{{ mysql_root_password }}' \
+  --single-transaction \
+  --routines \
+  --triggers \
+  --events \
+  {{ db.name }} | gzip > ${BACKUP_DIR}/{{ db.name }}_${DATE}.sql.gz
+
+if [ $? -eq 0 ]; then
+    log_message "Successfully backed up {{ db.name }}"
+else
+    log_message "ERROR: Failed to backup {{ db.name }}"
+fi
+{% endfor %}
+
+# Remove old backups
+log_message "Cleaning up old backups (older than ${RETENTION_DAYS} days)"
+find ${BACKUP_DIR} -name "*.sql.gz" -mtime +${RETENTION_DAYS} -delete
+
+# Calculate backup size
+BACKUP_SIZE=$(du -sh ${BACKUP_DIR} | cut -f1)
+log_message "Current backup directory size: ${BACKUP_SIZE}"
+log_message "Backup completed"
+
+# Keep only last 100 lines of log
+tail -n 100 ${LOG_FILE} > ${LOG_FILE}.tmp && mv ${LOG_FILE}.tmp ${LOG_FILE}

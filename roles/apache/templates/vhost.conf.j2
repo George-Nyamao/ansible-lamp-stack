@@ -1,0 +1,22 @@
+<VirtualHost *:{{ apache_listen_port }}>
+    ServerName {{ app_domain }}
+    ServerAlias www.{{ app_domain }}
+    ServerAdmin admin@{{ app_domain }}
+    
+    DocumentRoot /var/www/{{ app_domain }}/html
+    
+    <Directory /var/www/{{ app_domain }}/html>
+        Options -Indexes +FollowSymLinks
+        AllowOverride All
+        Require all granted
+    </Directory>
+    
+    ErrorLog ${APACHE_LOG_DIR}/{{ app_domain }}-error.log
+    CustomLog ${APACHE_LOG_DIR}/{{ app_domain }}-access.log combined
+    
+    # Security headers
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-XSS-Protection "1; mode=block"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</VirtualHost>

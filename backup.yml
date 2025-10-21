@@ -1,0 +1,31 @@
+---
+- name: Manual Backup Execution
+  hosts: lamp
+  become: yes
+  
+  tasks:
+    - name: Run MySQL backup
+      command: /usr/local/bin/mysql_backup.sh
+      when: 
+        - "'databases' in group_names"
+        - backup_enabled
+      tags: mysql
+
+    - name: Backup web content
+      archive:
+        path: "/var/www/{{ app_domain }}"
+        dest: "{{ backup_dir }}/web_{{ ansible_hostname }}_{{ ansible_date_time.date }}.tar.gz"
+      when: "'webservers' in group_names"
+      tags: web
+
+    - name: Backup Apache configuration
+      archive:
+        path: /etc/apache2
+        dest: "{{ backup_dir }}/apache_config_{{ ansible_date_time.date }}.tar.gz"
+      when: "'webservers' in group_names"
+      tags: apache
+
+    - name: Display backup locations
+      debug:
+        msg: "Backups stored in: {{ backup_dir }}"
+      tags: always

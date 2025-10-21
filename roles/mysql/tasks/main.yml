@@ -1,0 +1,110 @@
+---
+- name: Install MySQL server and dependencies
+  apt:
+    name:
+      - mysql-server
+      - mysql-client
+      - python3-pymysql
+      - python3-mysqldb
+    state: present
+  tags: mysql
+
+- name: Ensure MySQL is started and enabled
+  systemd:
+    name: mysql
+    state: started
+    enabled: yes
+  tags: mysql
+
+- name: Configure MySQL bind address
+  lineinfile:
+    path: /etc/mysql/mysql.conf.d/mysqld.cnf
+    regexp: '^bind-address'
+    line: "bind-address = {{ mysql_bind_address }}"
+  notify: restart mysql
+  tags: mysql
+
+- name: Set MySQL root password
+  mysql_user:
+    name: root
+    password: "{{ mysql_root_password }}"
+    login_unix_socket: /var/run/mysqld/mysqld.sock
+    state: present
+    check_implicit_admin: yes
+  no_log: true
+  tags: mysql
+
+- name: Remove anonymous MySQL users
+  mysql_user:
+    name: ''
+    host_all: yes
+    login_user: root
+    login_password: "{{ mysql_root_password }}"
+    state: absent
+  no_log: true
+  tags: mysql, security
+
+- name: Remove MySQL test database
+  mysql_db:
+    name: test
+    login_user: root
+    login_password: "{{ mysql_root_password }}"
+    state: absent
+  no_log: true
+  tags: mysql, security
+
+- name: Create application databases
+  mysql_db:
+    name: "{{ item.name }}"
+    encoding: "{{ item.encoding }}"
+    collation: "{{ item.collation }}"
+    login_user: root
+    login_password: "{{ mysql_root_password }}"
+    state: present
+  loop: "{{ databases }}"
+  no_log: true
+  tags: mysql
+
+- name: Create database users
+  mysql_user:
+    name: "{{ item.name }}"
+    password: "{{ app_db_password }}"
+    host: "{{ item.host }}"
+    priv: "{{ item.priv }}"
+    login_user: root
+    login_password: "{{ mysql_root_password }}"
+    state: present
+  loop: "{{ database_users }}"
+  no_log: true
+  tags: mysql
+
+- name: Configure MySQL performance settings
+  blockinfile:
+    path: /etc/mysql/mysql.conf.d/mysqld.cnf
+    block: |
+      max_connections = {{ mysql_max_connections }}
+      innodb_buffer_pool_size = {{ mysql_innodb_buffer_pool_size }}
+      innodb_log_file_size = 256M
+      innodb_flush_log_at_trx_commit = 2
+      innodb_flush_method = O_DIRECT
+    marker: "# {mark} ANSIBLE MANAGED BLOCK - Performance Settings"
+  notify: restart mysql
+  tags: mysql, performance
+
+- name: Create MySQL backup script
+  template:
+    src: mysql_backup.sh.j2
+    dest: /usr/local/bin/mysql_backup.sh
+    mode: '0750'
+  when: backup_enabled
+  tags: mysql, backup
+
+- name: Schedule daily MySQL backups
+  cron:
+    name: "MySQL daily backup"
+    minute: "0"
+    hour: "2"
+    job: "/usr/local/bin/mysql_backup.sh"
+    state: present
+  when: backup_enabled
+  tags: mysql, backup

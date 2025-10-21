@@ -1,0 +1,83 @@
+---
+- name: Install Apache2
+  apt:
+    name:
+      - apache2
+      - apache2-utils
+    state: present
+  tags: apache
+
+- name: Enable Apache modules
+  apache2_module:
+    name: "{{ item }}"
+    state: present
+  loop: "{{ apache_mods_enabled }}"
+  notify: restart apache
+  tags: apache
+
+- name: Remove default virtual host
+  file:
+    path: /etc/apache2/sites-enabled/000-default.conf
+    state: absent
+  notify: restart apache
+  tags: apache
+
+- name: Create document root
+  file:
+    path: "/var/www/{{ app_domain }}/html"
+    state: directory
+    owner: www-data
+    group: www-data
+    mode: '0755'
+  tags: apache
+
+- name: Deploy virtual host configuration
+  template:
+    src: vhost.conf.j2
+    dest: "/etc/apache2/sites-available/{{ app_domain }}.conf"
+    mode: '0644'
+  notify: restart apache
+  tags: apache
+
+- name: Enable virtual host
+  file:
+    src: "/etc/apache2/sites-available/{{ app_domain }}.conf"
+    dest: "/etc/apache2/sites-enabled/{{ app_domain }}.conf"
+    state: link
+  notify: restart apache
+  tags: apache
+
+- name: Deploy sample website
+  template:
+    src: index.html.j2
+    dest: "/var/www/{{ app_domain }}/html/index.html"
+    owner: www-data
+    group: www-data
+    mode: '0644'
+  tags: apache
+
+- name: Configure Apache security settings
+  lineinfile:
+    path: /etc/apache2/conf-available/security.conf
+    regexp: "{{ item.regexp }}"
+    line: "{{ item.line }}"
+  loop:
+    - { regexp: '^ServerTokens', line: 'ServerTokens Prod' }
+    - { regexp: '^ServerSignature', line: 'ServerSignature Off' }
+  notify: restart apache
+  tags: apache, security
+
+- name: Start and enable Apache
+  systemd:
+    name: apache2
+    state: started
+    enabled: yes
+  tags: apache
+
+- name: Check Apache status
+  systemd:
+    name: apache2
+    state: started
+  register: apache_status
+  failed_when: apache_status.status.ActiveState != "active"
+  tags: apache, healthcheck

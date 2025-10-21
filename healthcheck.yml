@@ -1,0 +1,43 @@
+---
+- name: LAMP Stack Health Check
+  hosts: lamp
+  become: yes
+  
+  tasks:
+    - name: Check Apache status
+      systemd:
+        name: apache2
+      register: apache_status
+      when: "'webservers' in group_names"
+      tags: apache
+
+    - name: Check MySQL status
+      systemd:
+        name: mysql
+      register: mysql_status
+      when: "'databases' in group_names"
+      tags: mysql
+
+    - name: Test web server response
+      uri:
+        url: "http://{{ ansible_default_ipv4.address }}"
+        status_code: 200
+      register: web_response
+      when: "'webservers' in group_names"
+      tags: apache
+
+    - name: Check disk space
+      shell: df -h / | tail -1 | awk '{print $5}' | sed 's/%//'
+      register: disk_usage
+      changed_when: false
+      tags: system
+
+    - name: Display health status
+      debug:
+        msg:
+          - "Host: {{ inventory_hostname }}"
+          - "Apache: {{ apache_status.status.ActiveState | default('N/A') }}"
+          - "MySQL: {{ mysql_status.status.ActiveState | default('N/A') }}"
+          - "Web Response: {{ web_response.status | default('N/A') }}"
+          - "Disk Usage: {{ disk_usage.stdout }}%"
+      tags: always

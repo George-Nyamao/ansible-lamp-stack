@@ -1,0 +1,28 @@
+---
+- name: Rollback LAMP Stack
+  hosts: lamp
+  become: yes
+  
+  tasks:
+    - name: Confirm rollback
+      pause:
+        prompt: "Are you sure you want to rollback? (yes/no)"
+      register: confirm
+      delegate_to: localhost
+      run_once: yes
+
+    - name: Stop services
+      systemd:
+        name: "{{ item }}"
+        state: stopped
+      loop:
+        - apache2
+        - mysql
+      when: 
+        - confirm.user_input | bool
+        - "'webservers' in group_names or 'databases' in group_names"
+
+    - name: Restore from backup
+      debug:
+        msg: "Restore your backup files from {{ backup_dir }}"
+      when: confirm.user_input | bool

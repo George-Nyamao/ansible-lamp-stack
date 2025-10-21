@@ -1,0 +1,82 @@
+---
+- name: Test LAMP Stack Deployment
+  hosts: lamp
+  become: yes
+  gather_facts: yes
+  
+  tasks:
+    - name: Test - Check if Apache is installed
+      command: apache2 -v
+      register: apache_version
+      changed_when: false
+      when: "'webservers' in group_names"
+      tags: apache
+
+    - name: Test - Check if MySQL is installed
+      command: mysql --version
+      register: mysql_version
+      changed_when: false
+      when: "'databases' in group_names"
+      tags: mysql
+
+    - name: Test - Check if PHP is installed
+      command: php -v
+      register: php_version
+      changed_when: false
+      when: "'webservers' in group_names"
+      tags: php
+
+    - name: Test - Verify Apache service is running
+      systemd:
+        name: apache2
+      register: apache_service
+      failed_when: apache_service.status.ActiveState != "active"
+      when: "'webservers' in group_names"
+      tags: apache
+
+    - name: Test - Verify MySQL service is running
+      systemd:
+        name: mysql
+      register: mysql_service
+      failed_when: mysql_service.status.ActiveState != "active"
+      when: "'databases' in group_names"
+      tags: mysql
+
+    - name: Test - HTTP response test
+      uri:
+        url: "http://{{ ansible_default_ipv4.address }}"
+        status_code: 200
+        return_content: yes
+      register: http_response
+      when: "'webservers' in group_names"
+      tags: apache
+
+    - name: Test - MySQL connection test
+      command: >
+        mysql -u root -p'{{ mysql_root_password }}'
+        -e "SELECT VERSION();"
+      register: mysql_connection
+      changed_when: false
+      no_log: true
+      when: "'databases' in group_names"
+      tags: mysql
+
+    - name: Test - PHP execution test
+      command: php -r "echo 'PHP is working';"
+      register: php_test
+      changed_when: false
+      when: "'webservers' in group_names"
+      tags: php
+
+    - name: Test - Display results
+      debug:
+        msg:
+          - "=========================================="
+          - "Test Results for {{ inventory_hostname }}"
+          - "=========================================="
+          - "Apache: {{ apache_service.status.ActiveState | default('N/A') }}"
+          - "MySQL: {{ mysql_service.status.ActiveState | default('N/A') }}"
+          - "HTTP Response: {{ http_response.status | default('N/A') }}"
+          - "PHP Test: {{ php_test.stdout | default('N/A') }}"
+          - "=========================================="
+      tags: always

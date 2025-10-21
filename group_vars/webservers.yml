@@ -1,0 +1,14 @@
+---
+apache_listen_port: 80
+apache_listen_port_ssl: 443
+apache_mods_enabled:
+  - rewrite
+  - ssl
+  - headers
+  - expires
+
+php_version: "8.1"
+php_memory_limit: "256M"
+php_max_execution_time: "300"
+php_upload_max_filesize: "64M"
+php_post_max_size: "64M"

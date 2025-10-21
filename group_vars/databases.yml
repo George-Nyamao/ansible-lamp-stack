@@ -1,0 +1,21 @@
+---
+mysql_version: "8.0"
+mysql_port: 3306
+mysql_bind_address: "0.0.0.0"
+mysql_max_connections: 200
+mysql_innodb_buffer_pool_size: "1G"
+
+# Database configuration
+databases:
+  - name: "{{ app_name }}_prod"
+    encoding: utf8mb4
+    collation: utf8mb4_unicode_ci
+
+database_users:
+  - name: "{{ app_name }}_user"
+    host: "%"
+    priv: "{{ app_name }}_prod.*:ALL"
+
+# Secrets from vault
+mysql_root_password: "{{ vault_mysql_root_password }}"
+app_db_password: "{{ vault_app_db_password }}"

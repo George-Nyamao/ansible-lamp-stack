@@ -1,0 +1,146 @@
+---
+- name: "LAMP Stack Deployment - Complete Automation"
+  hosts: lamp
+  become: yes
+  
+  pre_tasks:
+    - name: Display deployment information
+      debug:
+        msg:
+          - "=========================================="
+          - "LAMP Stack Deployment Starting"
+          - "=========================================="
+          - "Target: {{ inventory_hostname }}"
+          - "IP: {{ ansible_default_ipv4.address }}"
+          - "OS: {{ ansible_distribution }} {{ ansible_distribution_version }}"
+          - "=========================================="
+      tags: always
+
+    - name: Wait for system to be ready
+      wait_for_connection:
+        delay: 5
+        timeout: 300
+      tags: always
+
+  roles:
+    - role: common
+      tags: common
+
+- name: "Configure Web Servers"
+  hosts: webservers
+  become: yes
+  
+  roles:
+    - role: apache
+      tags: apache
+    - role: php
+      tags: php
+
+  post_tasks:
+    - name: Verify Apache is running
+      uri:
+        url: "http://{{ ansible_default_ipv4.address }}"
+        status_code: 200
+      register: apache_check
+      retries: 3
+      delay: 5
+      tags: healthcheck
+
+    - name: Display web server URL
+      debug:
+        msg:
+          - "=========================================="
+          - "✅ Web Server Deployed Successfully!"
+          - "=========================================="
+          - "Access your site at:"
+          - "http://{{ ansible_default_ipv4.address }}"
+          - "http://{{ app_domain }}"
+          - ""
+          - "Test pages:"
+          - "http://{{ ansible_default_ipv4.address }}/info.php"
+          - "http://{{ ansible_default_ipv4.address }}/db_test.php"
+          - "=========================================="
+      tags: always
+
+- name: "Configure Database Servers"
+  hosts: databases
+  become: yes
+  
+  roles:
+    - role: mysql
+      tags: mysql
+
+  post_tasks:
+    - name: Verify MySQL is running
+      systemd:
+        name: mysql
+      register: mysql_status
+      tags: healthcheck
+
+    - name: Display MySQL status
+      debug:
+        msg:
+          - "=========================================="
+          - "✅ Database Server Deployed Successfully!"
+          - "=========================================="
+          - "MySQL Status: {{ mysql_status.status.ActiveState }}"
+          - "MySQL Port: {{ mysql_port }}"
+          - "=========================================="
+      tags: always
+
+- name: "Final Deployment Summary"
+  hosts: lamp
+  become: yes
+  gather_facts: no
+  
+  tasks:
+    - name: Create deployment report
+      copy:
+        content: |
+          LAMP Stack Deployment Report
+          ============================
+          
+          Deployment Date: {{ ansible_date_time.iso8601 }}
+          Deployed By: {{ ansible_user_id }}
+          
+          Servers Configured:
+          {% for host in groups['lamp'] %}
+          - {{ host }}: {{ hostvars[host]['ansible_default_ipv4']['address'] }}
+          {% endfor %}
+          
+          Components Installed:
+          - Apache {{ apache_listen_port }}
+          - MySQL {{ mysql_version }}
+          - PHP {{ php_version }}
+          
+          Application Details:
+          - Name: {{ app_name }}
+          - Domain: {{ app_domain }}
+          - Database: {{ databases[0].name }}
+          
+          Next Steps:
+          1. Access the web server: http://{{ app_domain }}
+          2. Test PHP: http://{{ app_domain }}/info.php
+          3. Test Database: http://{{ app_domain }}/db_test.php
+          4. Deploy your application code
+          5. Remove test files for security
+          
+        dest: "/tmp/lamp_deployment_report.txt"
+        mode: '0644'
+      delegate_to: localhost
+      run_once: yes
+      tags: report
+
+    - name: Display final message
+      debug:
+        msg:
+          - "=========================================="
+          - "🎉 LAMP STACK DEPLOYMENT COMPLETE! 🎉"
+          - "=========================================="
+          - "Deployment report saved to:"
+          - "/tmp/lamp_deployment_report.txt"
+          - ""
+          - "Review the report for access details"
+          - "=========================================="
+      run_once: yes
+      tags: always

@@ -1,0 +1,49 @@
+---
+- name: LAMP Stack Maintenance
+  hosts: lamp
+  become: yes
+  
+  vars_prompt:
+    - name: maintenance_action
+      prompt: "Choose action: [update/cleanup/restart/status]"
+      private: no
+
+  tasks:
+    - name: Update packages
+      apt:
+        upgrade: safe
+        update_cache: yes
+      when: maintenance_action == 'update'
+
+    - name: Clean package cache
+      apt:
+        autoclean: yes
+        autoremove: yes
+      when: maintenance_action == 'cleanup'
+
+    - name: Restart services
+      systemd:
+        name: "{{ item }}"
+        state: restarted
+      loop:
+        - apache2
+        - mysql
+      when: 
+        - maintenance_action == 'restart'
+        - "'webservers' in group_names or 'databases' in group_names"
+
+    - name: Show service status
+      systemd:
+        name: "{{ item }}"
+      register: service_status
+      loop:
+        - apache2
+        - mysql
+      when: 
+        - maintenance_action == 'status'
+        - "'webservers' in group_names or 'databases' in group_names"
+
+    - name: Display status
+      debug:
+        var: service_status
+      when: maintenance_action == 'status'

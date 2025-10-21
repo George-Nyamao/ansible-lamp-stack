@@ -1,0 +1,19 @@
+---
+# Application settings
+app_name: "myapp"
+app_domain: "example.com"
+app_user: "webadmin"
+
+# Timezone
+timezone: "UTC"
+
+# Firewall rules
+allowed_ports:
+  - { port: 22, proto: tcp, comment: "SSH" }
+  - { port: 80, proto: tcp, comment: "HTTP" }
+  - { port: 443, proto: tcp, comment: "HTTPS" }
+
+# Backup settings
+backup_enabled: true
+backup_dir: "/var/backups"
+backup_retention_days: 7
