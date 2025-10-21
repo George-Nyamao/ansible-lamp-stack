@@ -507,9 +507,12 @@ MIT License - see LICENSE file for details
 
 ## Support
 
+[![GitHub Issues](https://img.shields.io/github/issues/George-Nyamao/ansible-lamp-stack)](https://github.com/George-Nyamao/ansible-lamp-stack/issues)
+[![GitHub Discussions](https://img.shields.io/badge/GitHub-Discussions-181717?style=flat&logo=github)](https://github.com/George-Nyamao/ansible-lamp-stack/discussions)
+
 - **Documentation**: See [DEPLOYMENT.md](DEPLOYMENT.md) for detailed deployment guide
-- **Issues**: Report issues on [GitHub Issues](https://github.com/yourusername/ansible-lamp-stack/issues)
-- **Discussions**: Join discussions on [GitHub Discussions](https://github.com/yourusername/ansible-lamp-stack/discussions)
+- **Issues**: Report issues on [GitHub Issues](https://github.com/George-Nyamao/ansible-lamp-stack/issues)
+- **Discussions**: Join discussions on [GitHub Discussions](https://github.com/George-Nyamao/ansible-lamp-stack/discussions)
 
 ## Changelog
 
@@ -522,10 +525,10 @@ MIT License - see LICENSE file for details
 
 ## Author
 
-**Your Name**
-- GitHub: [@yourusername](https://github.com/yourusername)
-- LinkedIn: [Your Profile](https://linkedin.com/in/yourprofile)
-- Email: your.email@example.com
+**George Nyamao**
+- GitHub: [George-Nyamao](https://github.com/George-Nyamao)
+- LinkedIn: [George Nyamao](https://www.linkedin.com/in/george-nyamao-842137218/)
+- Email: [gmnyamao@hotmail.com](mailto:gmnyamao@hotmail.com)
 
 ## Acknowledgments
 
