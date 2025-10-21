@@ -78,7 +78,7 @@ ansible-playbook site.yml --vault-password-file .vault_pass
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/yourusername/ansible-lamp-stack.git
+git clone https://github.com/George-Nyamao/ansible-lamp-stack.git
 cd ansible-lamp-stack
 ```
 
@@ -516,7 +516,7 @@ MIT License - see LICENSE file for details
 
 ## Changelog
 
-### v1.0.0 (2024-01-XX)
+### v1.0.0 (2025-10-21)
 - Initial release
 - Complete LAMP stack automation
 - Backup and rollback functionality
