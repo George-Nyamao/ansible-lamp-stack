@@ -1,22 +1,22 @@
 ---
 - name: Set timezone
-  timezone:
+  community.general.timezone:
     name: "{{ timezone }}"
   tags: timezone
 
 - name: Update apt cache
-  apt:
+  ansible.builtin.apt:
     update_cache: yes
     cache_valid_time: 3600
   tags: packages
 
 - name: Upgrade all packages
-  apt:
+  ansible.builtin.apt:
     upgrade: safe
   tags: packages
 
 - name: Install common packages
-  apt:
+  ansible.builtin.apt:
     name:
       - curl
       - wget
@@ -34,7 +34,7 @@
   tags: packages
 
 - name: Create application user
-  user:
+  ansible.builtin.user:
     name: "{{ app_user }}"
     shell: /bin/bash
     create_home: yes
@@ -42,7 +42,7 @@
   tags: users
 
 - name: Configure UFW defaults
-  ufw:
+  community.general.ufw:
     direction: "{{ item.direction }}"
     policy: "{{ item.policy }}"
   loop:
@@ -51,7 +51,7 @@
   tags: firewall
 
 - name: Allow specific ports
-  ufw:
+  community.general.ufw:
     rule: allow
     port: "{{ item.port }}"
     proto: "{{ item.proto }}"
@@ -60,12 +60,12 @@
   tags: firewall
 
 - name: Enable UFW
-  ufw:
+  community.general.ufw:
     state: enabled
   tags: firewall
 
 - name: Create backup directory
-  file:
+  ansible.builtin.file:
     path: "{{ backup_dir }}"
     state: directory
     mode: '0755'
@@ -73,13 +73,13 @@
   tags: backup
 
 - name: Configure automatic security updates
-  apt:
+  ansible.builtin.apt:
     name: unattended-upgrades
     state: present
   tags: security
 
 - name: Copy unattended-upgrades configuration
-  copy:
+  ansible.builtin.copy:
     content: |
       APT::Periodic::Update-Package-Lists "1";
       APT::Periodic::Download-Upgradeable-Packages "1";

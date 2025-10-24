@@ -1,6 +1,6 @@
 ---
 - name: Install Apache2
-  apt:
+  ansible.builtin.apt:
     name:
       - apache2
       - apache2-utils
@@ -8,7 +8,7 @@
   tags: apache
 
 - name: Enable Apache modules
-  apache2_module:
+  community.general.apache2_module:
     name: "{{ item }}"
     state: present
   loop: "{{ apache_mods_enabled }}"
@@ -16,14 +16,14 @@
   tags: apache
 
 - name: Remove default virtual host
-  file:
+  ansible.builtin.file:
     path: /etc/apache2/sites-enabled/000-default.conf
     state: absent
   notify: restart apache
   tags: apache
 
 - name: Create document root
-  file:
+  ansible.builtin.file:
     path: "/var/www/{{ app_domain }}/html"
     state: directory
     owner: www-data
@@ -32,7 +32,7 @@
   tags: apache
 
 - name: Deploy virtual host configuration
-  template:
+  ansible.builtin.template:
     src: vhost.conf.j2
     dest: "/etc/apache2/sites-available/{{ app_domain }}.conf"
     mode: '0644'
@@ -40,7 +40,7 @@
   tags: apache
 
 - name: Enable virtual host
-  file:
+  ansible.builtin.file:
     src: "/etc/apache2/sites-available/{{ app_domain }}.conf"
     dest: "/etc/apache2/sites-enabled/{{ app_domain }}.conf"
     state: link
@@ -48,7 +48,7 @@
   tags: apache
 
 - name: Deploy sample website
-  template:
+  ansible.builtin.template:
     src: index.html.j2
     dest: "/var/www/{{ app_domain }}/html/index.html"
     owner: www-data
@@ -57,7 +57,7 @@
   tags: apache
 
 - name: Configure Apache security settings
-  lineinfile:
+  ansible.builtin.lineinfile:
     path: /etc/apache2/conf-available/security.conf
     regexp: "{{ item.regexp }}"
     line: "{{ item.line }}"
@@ -68,14 +68,14 @@
   tags: apache, security
 
 - name: Start and enable Apache
-  systemd:
+  ansible.builtin.systemd:
     name: apache2
     state: started
     enabled: yes
   tags: apache
 
 - name: Check Apache status
-  systemd:
+  ansible.builtin.systemd:
     name: apache2
     state: started
   register: apache_status

@@ -34,6 +34,7 @@ Thumbs.db
 *.tmp
 .ansible/
 /tmp/
+collections/
 
 # Sensitive data
 group_vars/vault.yml

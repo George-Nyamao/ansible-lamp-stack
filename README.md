@@ -16,7 +16,7 @@ Fully automated deployment of a production-ready LAMP (Linux, Apache, MySQL, PHP
 
 ```bash
 # Install dependencies
-ansible-galaxy install -r requirements.yml
+ansible-galaxy collection install -r collections/requirements.yml
 
 # Update inventory
 nano inventory/hosts
@@ -362,6 +362,28 @@ Tests include:
 - Database connectivity
 - PHP functionality
 - Configuration validation
+
+### Testing with Docker
+
+This repository includes a `Dockerfile` that can be used to create a containerized testing environment. This is a convenient way to run syntax checks and linting without installing Ansible on your local machine.
+
+**1. Build the Docker Image**
+
+```bash
+docker build -t ansible-lamp-test .
+```
+
+**2. Run a Syntax Check**
+
+```bash
+docker run --rm -it ansible-lamp-test site.yml --syntax-check
+```
+
+**3. Run Ansible Lint**
+
+```bash
+docker run --rm -it ansible-lamp-test /usr/local/bin/ansible-lint
+```
 
 ## Security Best Practices
 
